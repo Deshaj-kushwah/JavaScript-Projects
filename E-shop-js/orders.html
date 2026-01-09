@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Orders</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.css">
+</head>
+<body style="background:#f6f6f6;">
+  <div class="container py-5">
+    <h3>My Orders</h3>
+    <div id="ordersBox" class="mt-4"></div>
+  </div>
+
+  <script src="Escript.js"></script>
+  <script>
+    loadData();
+    function renderOrders() {
+      const box = document.getElementById('ordersBox');
+      const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+      const currentUser = JSON.parse(localStorage.getItem('current-user') || 'null');
+      const list = currentUser ? orders.filter(o => o.user && o.user.username === currentUser.username) : orders;
+      if (!list.length) {
+        box.innerHTML = '<div class="alert alert-info">No orders yet. <a href="Home1.html">Go shopping</a></div>';
+        return;
+      }
+
+      let html = '<div class="list-group">';
+      list.reverse().forEach(o => {
+        html += `
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <b>Order ID:</b> ${o.id} <br/>
+                <small class="text-muted">${new Date(o.date).toLocaleString()}</small>
+              </div>
+              <div>
+                <span class="badge bg-${o.status === 'Pending' ? 'warning' : o.status === 'Confirmed' ? 'success' : 'secondary'}">${o.status}</span>
+                <a class="btn btn-sm btn-outline-primary ms-2" href="#" data-id="${o.id}">View</a>
+                ${o.status === 'Pending' ? `<button class="btn btn-sm btn-danger ms-2 cancelBtn" data-id="${o.id}">Cancel</button>` : ''}
+              </div>
+            </div>
+            <div class="mt-2">
+              <b>Total:</b> $${(o.total || (o.finalPrice ? o.finalPrice : 0)).toFixed(2)}
+            </div>
+          </div>
+        `;
+      });
+      html += '</div>';
+      box.innerHTML = html;
+
+      document.querySelectorAll('.cancelBtn').forEach(b => {
+        b.addEventListener('click', (e) => {
+          const id = e.target.getAttribute('data-id');
+          let orders = JSON.parse(localStorage.getItem('orders') || '[]');
+          const idx = orders.findIndex(x => x.id === id);
+          if (idx >= 0) {
+            orders[idx].status = 'Cancelled';
+            localStorage.setItem('orders', JSON.stringify(orders));
+            renderOrders();
+          }
+        });
+      });
+
+      document.querySelectorAll('a[data-id]').forEach(a => {
+        a.addEventListener('click', (e) => {
+          e.preventDefault();
+          const id = e.target.getAttribute('data-id');
+          const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+          const ord = orders.find(x => x.id === id);
+          if (!ord) return;
+          let details = `<div class="card p-3 mt-3">
+            <h5>Order ${ord.id}</h5>
+            <p><b>Status:</b> ${ord.status}</p>
+            <p><b>Date:</b> ${new Date(ord.date).toLocaleString()}</p>
+            <div><b>Items:</b></div>
+            <ul>`;
+          (ord.items || [ord]).forEach(it => {
+            details += `<li>${it.title || it.productId} - ${it.qty || 1} x $${it.price || it.finalPrice || 0}</li>`;
+          });
+          details += `</ul>
+            <div class="mt-3"><a class="btn btn-secondary" href="orders.html">Close</a></div>
+          </div>`;
+          const box = document.getElementById('ordersBox');
+          box.insertAdjacentHTML('afterbegin', details);
+        });
+      });
+    }
+
+    renderOrders();
+  </script>
+</body>
+</html>
